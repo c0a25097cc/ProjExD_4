@@ -126,6 +126,7 @@ class Bomb(pg.sprite.Sprite):
         self.rect.centerx = emy.rect.centerx
         self.rect.centery = emy.rect.centery+emy.rect.height//2
         self.speed = 6
+        self.state = "active"
 
     def update(self):
         """
@@ -315,6 +316,31 @@ class Gravity(pg.sprite.Sprite):
         if self.life <= 0:
             self.kill()
 
+class Emp(pg.sprite.Sprite):
+    """
+    EMPを利用できるようにするクラス
+    押下キー：E
+    """
+    def __init__(self, emys: pg.sprite.Group, bombs: pg.sprite.Group, screen: pg.Surface):
+        super().__init__()
+        for emy in emys:
+            emy.interval = float("inf")  ##敵機の機能停止
+            emy.image = pg.transform.laplacian(emy.image)
+        for bomb in bombs:
+            bomb.speed *= 0.5  ##爆弾の速度低下
+            bomb.state = "inactive"  ##爆弾の無効か
+
+        self.image = pg.Surface(screen.get_size())
+        pg.draw.rect(self.image, (255, 255, 0), (0, 0, WIDTH, HEIGHT))  ##EMP発動時の画面演出
+        self.image.set_alpha(110)
+        self.rect = self.image.get_rect()
+        self.life = 0.05 * 50  
+
+    def update(self):
+        self.life -= 1
+        if(self.life < 0):
+            self.kill()
+
 
 def main():
     pg.display.set_caption("真！こうかとん無双")
@@ -329,6 +355,7 @@ def main():
     beams = pg.sprite.Group()
     exps = pg.sprite.Group()
     emys = pg.sprite.Group()
+    emps = pg.sprite.Group()
 
     neob = NeoBeam(bird, 5)
 
@@ -349,6 +376,10 @@ def main():
                 if score.value > 200 and not gravities:  # 重力場未発動かつscoreが200より大なら発動
                     gravities.add(Gravity(400))
                     score.value -= 200
+                beams.add(Beam(bird))
+            if event.type == pg.KEYDOWN and event.key == pg.K_e and score.value > 20:  ##EMPを発動するための条件を満たしているかの確認
+                score.value -= 20  ##スコアを消費
+                emps.add(Emp(emys, bombs, screen))
         screen.blit(bg_img, [0, 0])
 
         if tmr%200 == 0:  # 200フレームに1回，敵機を出現させる
@@ -382,6 +413,8 @@ def main():
 
         for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
             life.num -= 1
+            if bomb.state == "inactive":
+                continue
             bird.change_img(8, screen)  # こうかとん悲しみエフェクト
             score.update(screen)
             pg.display.update()
@@ -400,6 +433,8 @@ def main():
         gravities.update()  
         exps.draw(screen)
         gravities.draw(screen)
+        emps.update()
+        emps.draw(screen)
         score.update(screen)
         life.update(screen)
         pg.display.update()
