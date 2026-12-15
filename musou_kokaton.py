@@ -256,7 +256,7 @@ class NeoBeam:
         self.bird = bird
         self.num = num - 1
 
-    def gen_beams(self):
+    def gen_beams(self) -> pg.sprite.Group:
         """
         初期化メソッドで設定した内容に基づいて，beamのリストを返すメソッド
         戻り値: beamのGroup
