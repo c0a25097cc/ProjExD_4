@@ -141,14 +141,15 @@ class Beam(pg.sprite.Sprite):
     """
     ビームに関するクラス
     """
-    def __init__(self, bird: Bird):
+    def __init__(self, bird: Bird, angle0: int = 0):
         """
         ビーム画像Surfaceを生成する
-        引数 bird：ビームを放つこうかとん
+        引数1 bird：ビームを放つこうかとん
+        引数2 angle0：ビーム発射方向
         """
         super().__init__()
         self.vx, self.vy = bird.dire
-        angle = math.degrees(math.atan2(-self.vy, self.vx))
+        angle = math.degrees(math.atan2(-self.vy, self.vx))+angle0
         self.image = pg.transform.rotozoom(pg.image.load(f"fig/beam.png"), angle, 1.0)
         self.vx = math.cos(math.radians(angle))
         self.vy = -math.sin(math.radians(angle))
@@ -242,6 +243,41 @@ class Score:
         screen.blit(self.image, self.rect)
 
 
+class NeoBeam:
+    """
+    弾幕ビームに関するクラス
+    """
+    def __init__(self, bird: Bird , num: int):
+        """
+        初期化メソッド
+        引数1 bird：ビームを放つこうかとん
+        引数2 num: ビームを発射する数（整数）※推奨 1~100 
+        """
+        self.bird = bird
+        self.num = num - 1
+
+    def gen_beams(self):
+        """
+        初期化メソッドで設定した内容に基づいて，beamのリストを返すメソッド
+        戻り値: beamのGroup
+        """
+        start_deg = -50
+        end_deg = 51
+        beams = pg.sprite.Group()
+        if self.num < 1:
+            beams.add(Beam(self.bird, 0 ))
+        else:
+            if (( abs(start_deg) + end_deg ) / self.num ) < 1:
+                range_int = 1
+            else:
+                range_int = ( abs(start_deg) + end_deg ) // self.num
+            
+            for i in range(start_deg, end_deg + 1 , range_int ):
+                beams.add(Beam(self.bird, i))
+
+        return beams
+
+
 def main():
     pg.display.set_caption("真！こうかとん無双")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -254,6 +290,8 @@ def main():
     exps = pg.sprite.Group()
     emys = pg.sprite.Group()
 
+    neob = NeoBeam(bird, 5)
+
     tmr = 0
     clock = pg.time.Clock()
     while True:
@@ -262,7 +300,11 @@ def main():
             if event.type == pg.QUIT:
                 return 0
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
-                beams.add(Beam(bird))
+                if key_lst[pg.K_LSHIFT]:
+                    beams.add(neob.gen_beams())
+                else:
+                    beams.add(Beam(bird))
+            
         screen.blit(bg_img, [0, 0])
 
         if tmr%200 == 0:  # 200フレームに1回，敵機を出現させる
