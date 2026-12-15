@@ -244,20 +244,24 @@ class Score:
 
 
 class Emp(pg.sprite.Sprite):
+    """
+    EMPを利用できるようにするクラス
+    押下キー：E
+    """
     def __init__(self, emys: pg.sprite.Group, bombs: pg.sprite.Group, screen: pg.Surface):
         super().__init__()
         for emy in emys:
-            emy.interval = float("inf")
+            emy.interval = float("inf")  ##敵機の機能停止
             emy.image = pg.transform.laplacian(emy.image)
         for bomb in bombs:
-            bomb.speed *= 0.5
-            bomb.state = "inactive"
+            bomb.speed *= 0.5  ##爆弾の速度低下
+            bomb.state = "inactive"  ##爆弾の無効か
 
         self.image = pg.Surface(screen.get_size())
-        pg.draw.rect(self.image, (255, 255, 0), (0, 0, WIDTH, HEIGHT))
+        pg.draw.rect(self.image, (255, 255, 0), (0, 0, WIDTH, HEIGHT))  ##EMP発動時の画面演出
         self.image.set_alpha(110)
         self.rect = self.image.get_rect()
-        self.life = 0.05 * 50
+        self.life = 0.05 * 50  
 
     def update(self):
         self.life -= 1
@@ -287,8 +291,8 @@ def main():
                 return 0
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 beams.add(Beam(bird))
-            if event.type == pg.KEYDOWN and event.key == pg.K_e and score.value > 20:
-                score.value -= 20
+            if event.type == pg.KEYDOWN and event.key == pg.K_e and score.value > 20:  ##EMPを発動するための条件を満たしているかの確認
+                score.value -= 20  ##スコアを消費
                 emps.add(Emp(emys, bombs, screen))
         screen.blit(bg_img, [0, 0])
 
